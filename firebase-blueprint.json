@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Shop owner profile, preferences, and private alert contact information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "shopName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "currency": { "type": "string", "enum": ["USD", "EUR", "GBP", "INR", "CAD", "AUD", "JPY"] },
+        "alertEmail": { "type": "string", "maxLength": 160 },
+        "alertPhone": { "type": "string", "maxLength": 32 },
+        "emailAlertsEnabled": { "type": "boolean" },
+        "smsAlertsEnabled": { "type": "boolean" },
+        "digestFrequency": { "type": "string", "enum": ["instant", "daily", "weekly"] },
+        "defaultReorderThreshold": { "type": "number" },
+        "sampleSeeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "shopName",
+        "currency",
+        "alertEmail",
+        "alertPhone",
+        "emailAlertsEnabled",
+        "smsAlertsEnabled",
+        "digestFrequency",
+        "defaultReorderThreshold",
+        "sampleSeeded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "A single SKU tracked by a shop owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 600 },
+        "quantity": { "type": "number" },
+        "price": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "reorderThreshold": { "type": "number" },
+        "supplier": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "sku",
+        "category",
+        "description",
+        "quantity",
+        "price",
+        "costPrice",
+        "reorderThreshold",
+        "supplier",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SaleTransaction": {
+      "title": "SaleTransaction",
+      "description": "A recorded sales transaction linked to an inventory item.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "quantity": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["UPI", "Card", "Cash", "Bank Transfer", "Digital Wallet"] },
+        "saleDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "customerNote": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "itemId",
+        "itemName",
+        "sku",
+        "category",
+        "quantity",
+        "unitPrice",
+        "unitCost",
+        "totalAmount",
+        "paymentMethod",
+        "saleDate",
+        "customerNote",
+        "createdAt"
+      ]
+    },
+    "StockAlert": {
+      "title": "StockAlert",
+      "description": "Automated low-stock or out-of-stock alert record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "quantityAtAlert": { "type": "number" },
+        "threshold": { "type": "number" },
+        "severity": { "type": "string", "enum": ["low", "critical"] },
+        "channel": { "type": "string", "enum": ["in_app", "email_queued", "sms_queued"] },
+        "status": { "type": "string", "enum": ["active", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "itemId",
+        "itemName",
+        "sku",
+        "quantityAtAlert",
+        "threshold",
+        "severity",
+        "channel",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer support query or product feedback ticket submitted by a shop owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["Inventory", "Sales", "Alerts", "Account", "Feature Request", "Bug Report"] },
+        "message": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "subject", "category", "message", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private shop owner profile and notification preferences (PII isolated to owner)."
+    },
+    "/inventory/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Owner-scoped inventory items with quantities, prices, and reorder thresholds."
+    },
+    "/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/SaleTransaction" },
+      "description": "Owner-scoped sales transactions linked to inventory items."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/StockAlert" },
+      "description": "Owner-scoped low-stock alert log and resolution status."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Owner-scoped support requests and product feedback tickets."
+    }
+  }
+}

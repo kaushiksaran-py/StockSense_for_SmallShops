@@ -1,0 +1,288 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNumber(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    // --- Validation Blueprints (called on both create and update) ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'shopName', 'currency',
+          'alertEmail', 'alertPhone', 'emailAlertsEnabled', 'smsAlertsEnabled',
+          'digestFrequency', 'defaultReorderThreshold', 'sampleSeeded',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'shopName', 'currency',
+          'alertEmail', 'alertPhone', 'emailAlertsEnabled', 'smsAlertsEnabled',
+          'digestFrequency', 'defaultReorderThreshold', 'sampleSeeded',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && isValidString(data.displayName, 1, 80)
+        && isValidString(data.email, 3, 160)
+        && isValidString(data.shopName, 1, 100)
+        && data.currency in ['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD', 'JPY']
+        && isValidString(data.alertEmail, 0, 160)
+        && isValidString(data.alertPhone, 0, 32)
+        && data.emailAlertsEnabled is bool
+        && data.smsAlertsEnabled is bool
+        && data.digestFrequency in ['instant', 'daily', 'weekly']
+        && isValidNumber(data.defaultReorderThreshold, 0, 10000)
+        && data.sampleSeeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInventoryItem(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'sku', 'category', 'description',
+          'quantity', 'price', 'costPrice', 'reorderThreshold',
+          'supplier', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'sku', 'category', 'description',
+          'quantity', 'price', 'costPrice', 'reorderThreshold',
+          'supplier', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.name, 1, 120)
+        && isValidString(data.sku, 1, 40)
+        && isValidString(data.category, 1, 60)
+        && isValidString(data.description, 0, 600)
+        && isValidNumber(data.quantity, 0, 1000000)
+        && isValidNumber(data.price, 0, 1000000)
+        && isValidNumber(data.costPrice, 0, 1000000)
+        && isValidNumber(data.reorderThreshold, 0, 100000)
+        && isValidString(data.supplier, 0, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSaleTransaction(data) {
+      return data.keys().hasAll([
+          'ownerId', 'itemId', 'itemName', 'sku', 'category',
+          'quantity', 'unitPrice', 'unitCost', 'totalAmount',
+          'paymentMethod', 'saleDate', 'customerNote', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'itemId', 'itemName', 'sku', 'category',
+          'quantity', 'unitPrice', 'unitCost', 'totalAmount',
+          'paymentMethod', 'saleDate', 'customerNote', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.itemId)
+        && isValidString(data.itemName, 1, 120)
+        && isValidString(data.sku, 1, 40)
+        && isValidString(data.category, 1, 60)
+        && isValidNumber(data.quantity, 1, 100000)
+        && isValidNumber(data.unitPrice, 0, 1000000)
+        && isValidNumber(data.unitCost, 0, 1000000)
+        && isValidNumber(data.totalAmount, 0, 100000000)
+        && data.paymentMethod in ['UPI', 'Card', 'Cash', 'Bank Transfer', 'Digital Wallet']
+        && isValidString(data.saleDate, 10, 10)
+        && data.saleDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidString(data.customerNote, 0, 300)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStockAlert(data) {
+      return data.keys().hasAll([
+          'ownerId', 'itemId', 'itemName', 'sku', 'quantityAtAlert',
+          'threshold', 'severity', 'channel', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'itemId', 'itemName', 'sku', 'quantityAtAlert',
+          'threshold', 'severity', 'channel', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.itemId)
+        && isValidString(data.itemName, 1, 120)
+        && isValidString(data.sku, 1, 40)
+        && isValidNumber(data.quantityAtAlert, 0, 1000000)
+        && isValidNumber(data.threshold, 0, 100000)
+        && data.severity in ['low', 'critical']
+        && data.channel in ['in_app', 'email_queued', 'sms_queued']
+        && data.status in ['active', 'resolved']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.keys().hasAll([
+          'ownerId', 'subject', 'category', 'message', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'subject', 'category', 'message', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.subject, 3, 140)
+        && data.category in ['Inventory', 'Sales', 'Alerts', 'Account', 'Feature Request', 'Bug Report']
+        && isValidString(data.message, 10, 2000)
+        && data.status in ['open', 'in_progress', 'resolved']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: users (Private PII isolated to owner only) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'shopName', 'currency', 'alertEmail', 'alertPhone',
+            'emailAlertsEnabled', 'smsAlertsEnabled', 'digestFrequency',
+            'defaultReorderThreshold', 'updatedAt'
+          ]) ||
+          (existing().sampleSeeded == false && incoming().sampleSeeded == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['sampleSeeded', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    // --- Collection: inventory ---
+    match /inventory/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidInventoryItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(itemId)
+        && existing().ownerId == request.auth.uid
+        && isValidInventoryItem(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Edit full item details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'sku', 'category', 'description', 'quantity',
+            'price', 'costPrice', 'reorderThreshold', 'supplier', 'updatedAt'
+          ]) ||
+          // Action: Stock adjustment (sale deduction or quick restock)
+          incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(itemId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Collection: sales ---
+    match /sales/{saleId} {
+      allow get: if isSignedIn() && isValidId(saleId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(saleId)
+        && isValidSaleTransaction(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/inventory/$(incoming().itemId))
+        && getAfter(/databases/$(database)/documents/inventory/$(incoming().itemId)).data.ownerId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(saleId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Collection: alerts ---
+    match /alerts/{alertId} {
+      allow get: if isSignedIn() && isValidId(alertId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(alertId)
+        && isValidStockAlert(incoming())
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(alertId)
+        && existing().ownerId == request.auth.uid
+        && existing().status != 'resolved'
+        && isValidStockAlert(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().itemId == existing().itemId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().status == 'resolved'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isVerifiedUser()
+        && isValidId(alertId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Collection: supportTickets ---
+    match /supportTickets/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(ticketId)
+        && isValidSupportTicket(incoming())
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(ticketId)
+        && existing().ownerId == request.auth.uid
+        && existing().status != 'resolved'
+        && isValidSupportTicket(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().status == 'resolved'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

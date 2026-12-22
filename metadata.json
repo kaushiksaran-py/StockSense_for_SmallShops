@@ -1,0 +1,6 @@
+{
+  "name": "StockSense",
+  "description": "Inventory and sales management system for small business owners with stock tracking, daily sales logs, low-stock alerts, analytics, and restocking recommendations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
